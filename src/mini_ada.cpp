@@ -1,7 +1,6 @@
 /*
  * Project: Mini Ada - Robot Route Planner
  * Author: Ercüment Çavuşoğlu
- * Date: 25.11.2025
  * Standard: C++17
  *
  * Description:
