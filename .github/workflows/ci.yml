@@ -1,0 +1,73 @@
+name: C++ CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ make
+
+      - name: Build project
+        run: make
+
+      - name: Validate navigation algorithm
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          import re
+
+          for i in range(100):
+              result = subprocess.run(
+                  ["./mini_ada"],
+                  input="\n",
+                  text=True,
+                  capture_output=True,
+                  check=True,
+                  timeout=5
+              )
+
+              match = re.search(
+                  r"\[([0-9,\s]+)\]",
+                  result.stdout
+              )
+
+              assert match, "Route not found"
+
+              route = [
+                  int(x.strip())
+                  for x in match.group(1).split(",")
+              ]
+
+              assert 1 <= len(route) <= 10
+              assert all(0 <= x <= 20 for x in route)
+              assert len(route) == len(set(route))
+              assert all(
+                  abs(a - b) >= 5
+                  for a, b in zip(route, route[1:])
+              )
+
+              if len(route) < 10:
+                  assert not any(
+                      p not in route and
+                      abs(p - route[-1]) >= 5
+                      for p in range(21)
+                  )
+
+          print("All 100 navigation tests passed.")
+          PY
+
+      - name: Clean build files
+        run: make clean
